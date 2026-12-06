@@ -23,9 +23,9 @@ Migration 0005 replaces Stripe subscription columns with Razorpay identifiers, a
 If you previously configured Strava, also remove its old credentials from Supabase Edge Function Secrets and your local ignored `.env`.
 
 ## Email authentication and delivery
-Supabase Auth stores email credentials and securely hashes passwords; the app does not store passwords itself. To allow immediate email/password signup, disable **Confirm email** in Supabase **Authentication → Sign In / Providers → Email**. New users then receive a session and continue to onboarding; without this setting, the app reports that confirmation is still enabled. Disabling confirmation allows sign-in with an unverified email address.
+Supabase Auth stores email credentials and securely hashes passwords; the app does not store passwords itself. Keep **Confirm email** enabled in Supabase **Authentication → Sign In / Providers → Email**. New email/password signups must confirm before signing in; configure a custom SMTP provider in Supabase **Authentication → SMTP Settings** so confirmation emails reach users.
 
-Configure a custom SMTP provider in Supabase **Authentication → SMTP Settings** for password recovery and other Auth emails. Supabase's built-in mailer is for development only: it sends only to addresses on the project's organization team and is limited to 2 emails per hour. Verify your sender/domain with the provider and check Supabase Auth logs if delivery fails. Do not put SMTP credentials in `.env` or browser code.
+Supabase's built-in mailer is for development only: it sends only to addresses on the project's organization team and is limited to 2 emails per hour. Verify your sender/domain with the provider and check Supabase Auth logs if delivery fails. Do not put SMTP credentials in `.env` or browser code.
 
 For Resend, verify a domain you own and create an API key with sending access. In Supabase SMTP Settings, use host `smtp.resend.com`, port `465`, username `resend`, and the API key as the password. Set the sender email to an address at your verified domain and the sender name to `Noctivrex`. Do not use `onboarding@resend.dev` for general Auth email delivery.
 
