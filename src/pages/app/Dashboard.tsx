@@ -955,8 +955,19 @@ export default function Dashboard() {
           Sign out
         </button>
       } />
-      <main className="app-content page-width">
-        <section className="dashboard-welcome">
+      <div className="app-layout page-width">
+        <aside className="dashboard-sidebar" aria-label="Dashboard sidebar">
+          <nav aria-label="Dashboard sections">
+            <a href="#dashboard-overview">Overview</a>
+            <a href="#diet-plan">Meal plans</a>
+            <a href="#workouts">Workouts</a>
+          </nav>
+          <a className="button button-dark dashboard-subscription-link" href="#premium-membership">
+            {subscription.active ? 'Manage subscription' : 'Get Premium'}
+          </a>
+        </aside>
+        <main className="app-content">
+        <section className="dashboard-welcome" id="dashboard-overview">
           <div>
             <p className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
             <h1>Keep your rhythm{profile?.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''}.</h1>
@@ -1088,7 +1099,7 @@ export default function Dashboard() {
               )}
             </section>
 
-            <section className="diet-plan-section" aria-labelledby="diet-plan-title">
+            <section className="diet-plan-section" id="diet-plan" aria-labelledby="diet-plan-title">
               <div className="diet-plan-heading">
                 <div>
                   <span className="eyebrow">NUTRITION / YOUR WEEK</span>
@@ -1165,7 +1176,7 @@ export default function Dashboard() {
               ) : null}
             </section>
 
-            <section className="workout-section" aria-labelledby="workout-title">
+            <section className="workout-section" id="workouts" aria-labelledby="workout-title">
               <div className="workout-section-heading">
                 <div>
                   <span className="eyebrow">TRAINING / PERSONALIZED START</span>
@@ -1454,7 +1465,8 @@ export default function Dashboard() {
             </section>
           </>
         )}
-      </main>
+        </main>
+      </div>
     </div>
   );
 }

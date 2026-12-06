@@ -9,7 +9,7 @@ Includes email/password and Google authentication, profile onboarding, a persona
 ## Setup
 1. `npm install`
 2. Create a Supabase project. With the Supabase CLI installed, run `supabase login` and `supabase link --project-ref <project-ref>`.
-3. Apply `supabase/migrations/0001_init.sql` through `supabase/migrations/0005_razorpay_meal_plans.sql` in order in the SQL Editor, or run `supabase db push` from the linked project.
+3. Apply `supabase/migrations/0001_init.sql` through `supabase/migrations/0006_expand_vegan_meal_catalog.sql` in order in the SQL Editor, or run `supabase db push` from the linked project.
 4. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 5. Set Edge Function secrets in Supabase: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_STATE_SECRET`, and `SITE_URL`.
 6. Add your app origin to Supabase's allowed redirect URLs; set the same origin as the Site URL for email confirmations.
@@ -20,6 +20,7 @@ Includes email/password and Google authentication, profile onboarding, a persona
 Migration 0002 allows manually logged walks and runs; migration 0003 adds private workout history.
 Migration 0004 removes stored Strava connection tokens. Previously imported walk/run history is retained.
 Migration 0005 replaces Stripe subscription columns with Razorpay identifiers, adds the transaction-safe weekly meal-plan save function, and seeds the starter meal catalog.
+Migration 0006 adds more vegan breakfast, lunch, and dinner choices so common allergen exclusions are less likely to leave fewer than three eligible options.
 If you previously configured Strava, also remove its old credentials from Supabase Edge Function Secrets and your local ignored `.env`.
 
 ## Email authentication and delivery
@@ -52,6 +53,7 @@ For Edge Function editing in VS Code, install the Deno CLI and the recommended D
 
 ## Troubleshooting
 - If billing says it cannot reach the Edge Function, confirm the CLI is linked to the same project as the app's `VITE_SUPABASE_URL`, apply migrations through `0005_razorpay_meal_plans.sql`, set the Razorpay secrets, and deploy both `billing` and `razorpay-webhook`.
+- If a vegan meal plan reports too few options, apply `supabase/migrations/0006_expand_vegan_meal_catalog.sql` to the same Supabase project used by the app.
 - If the tracker says `public.workout_logs` is missing, run `supabase/migrations/0003_workout_logs.sql` in the Supabase SQL Editor, then refresh the tracker. If the table still is not detected, run `NOTIFY pgrst, 'reload schema';`.
 - If Spotify says it cannot reach the Edge Function, deploy `supabase/functions/spotify` and confirm Vercel's `VITE_SUPABASE_URL` is the project base URL (`https://<project-ref>.supabase.co`, without `/rest/v1`). After changing Vercel environment variables, redeploy the app. Check Supabase Edge Function logs if the function is reachable but returns an error.
 
