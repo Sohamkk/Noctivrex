@@ -8,13 +8,14 @@ Includes email/password and Google authentication, profile onboarding, a persona
 
 ## Setup
 1. `npm install`
-2. Create a Supabase project, then apply `supabase/migrations/0001_init.sql` through `supabase/migrations/0005_razorpay_meal_plans.sql` in order (or run `supabase db push`).
-3. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-4. Set Edge Function secrets in Supabase: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_STATE_SECRET`, and `SITE_URL`.
-5. Add your app origin to Supabase's allowed redirect URLs; set the same origin as the Site URL for email confirmations.
-6. Deploy the Spotify Edge Function with `supabase functions deploy spotify`.
-7. Configure Razorpay plans and webhooks as described below, then deploy `billing` and `razorpay-webhook`.
-8. Run `npm run build`, `npm run test`, then `npm run dev`.
+2. Create a Supabase project. With the Supabase CLI installed, run `supabase login` and `supabase link --project-ref <project-ref>`.
+3. Apply `supabase/migrations/0001_init.sql` through `supabase/migrations/0005_razorpay_meal_plans.sql` in order in the SQL Editor, or run `supabase db push` from the linked project.
+4. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+5. Set Edge Function secrets in Supabase: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_STATE_SECRET`, and `SITE_URL`.
+6. Add your app origin to Supabase's allowed redirect URLs; set the same origin as the Site URL for email confirmations.
+7. Deploy the Spotify Edge Function with `supabase functions deploy spotify`.
+8. Configure Razorpay plans and webhooks as described below, then deploy `billing` and `razorpay-webhook`.
+9. Run `npm run build`, `npm run test`, then `npm run dev`.
 
 Migration 0002 allows manually logged walks and runs; migration 0003 adds private workout history.
 Migration 0004 removes stored Strava connection tokens. Previously imported walk/run history is retained.
@@ -23,10 +24,10 @@ If you previously configured Strava, also remove its old credentials from Supaba
 
 ## Razorpay subscriptions
 1. In Razorpay, create monthly and yearly subscription plans with the currency and prices you want to charge. Copy each plan ID.
-2. Add these secrets in Supabase **Project Settings → Edge Functions → Secrets**: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_MONTHLY_PLAN_ID`, and `RAZORPAY_YEARLY_PLAN_ID`. Keep the key secret server-side; do not add it to `.env`, a `VITE_` variable, or browser code.
+2. Add these secrets in Supabase **Project Settings → Edge Functions → Secrets**: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_MONTHLY_PLAN_ID`, `RAZORPAY_YEARLY_PLAN_ID`, and `RAZORPAY_WEBHOOK_SECRET`. Keep the key secret server-side; do not add it to `.env`, a `VITE_` variable, or browser code.
 3. Deploy the authenticated billing function: `supabase functions deploy billing`.
 4. In Razorpay, add a webhook pointing to `https://<project-ref>.supabase.co/functions/v1/razorpay-webhook` and subscribe to `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`, `subscription.halted`, `subscription.paused`, `subscription.resumed`, `subscription.cancelled`, `subscription.completed`, and `subscription.updated`.
-5. Copy the Razorpay webhook secret into Supabase Edge Function Secrets as `RAZORPAY_WEBHOOK_SECRET`, then deploy the public webhook handler with JWT verification disabled: `supabase functions deploy razorpay-webhook --no-verify-jwt`.
+5. Deploy the public webhook handler: `supabase functions deploy razorpay-webhook`. Its public access is configured in `supabase/config.toml`; the billing function remains JWT-protected.
 
 The app gets subscription prices from the Razorpay plans, so checkout displays the configured amount. Premium unlocks additional weekly meal-plan generations and three additional guided workouts; the core tracker remains available without a subscription. Free accounts can generate one meal plan per week. The webhook, not the browser callback, is the source of truth for paid access.
 
@@ -43,6 +44,7 @@ This integration browses playlists; playback opens in Spotify and is not embedde
 For Edge Function editing in VS Code, install the Deno CLI and the recommended Deno extension to resolve `Deno` and `jsr:` imports. The workspace enables Deno only under `supabase/functions`; that folder's `deno.json` configures automatic npm dependency resolution.
 
 ## Troubleshooting
+- If billing says it cannot reach the Edge Function, confirm the CLI is linked to the same project as the app's `VITE_SUPABASE_URL`, apply migrations through `0005_razorpay_meal_plans.sql`, set the Razorpay secrets, and deploy both `billing` and `razorpay-webhook`.
 - If the tracker says `public.workout_logs` is missing, run `supabase/migrations/0003_workout_logs.sql` in the Supabase SQL Editor, then refresh the tracker. If the table still is not detected, run `NOTIFY pgrst, 'reload schema';`.
 - If Spotify says it cannot reach the Edge Function, deploy `supabase/functions/spotify` and confirm Vercel's `VITE_SUPABASE_URL` is the project base URL (`https://<project-ref>.supabase.co`, without `/rest/v1`). After changing Vercel environment variables, redeploy the app. Check Supabase Edge Function logs if the function is reachable but returns an error.
 
