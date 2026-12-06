@@ -13,6 +13,7 @@ export default function SignUp() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [confirmationSent, setConfirmationSent] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
 
   if (loading) return <div className="skeleton" />;
   if (user) return <Navigate to="/onboarding" replace />;
@@ -72,6 +73,34 @@ export default function SignUp() {
     }
   }
 
+  async function resendConfirmation() {
+    const client = getSupabaseClient();
+    if (!client) {
+      toast.error('Authentication is not configured.');
+      return;
+    }
+
+    setResendingConfirmation(true);
+    try {
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (error) {
+        toast.error('Unable to resend confirmation', { description: error.message });
+      } else {
+        toast.success('If this account needs confirmation, a new link is on the way.');
+      }
+    } catch (error) {
+      toast.error('Unable to resend confirmation', {
+        description: error instanceof Error ? error.message : 'Please try again.',
+      });
+    } finally {
+      setResendingConfirmation(false);
+    }
+  }
+
   return (
     <AuthFrame
       eyebrow="Start where you are"
@@ -81,7 +110,18 @@ export default function SignUp() {
       {confirmationSent ? (
         <div className="account-card-heading" role="status">
           <h2>Check your email</h2>
-          <p>We sent a confirmation link to {email}. Confirm it to continue to your profile setup.</p>
+          <p>
+            Check {email} for a confirmation link. Supabase securely manages your password;
+            confirm your email before signing in. Check your spam folder if the message is missing.
+          </p>
+          <button
+            className="button account-google"
+            type="button"
+            onClick={resendConfirmation}
+            disabled={resendingConfirmation}
+          >
+            {resendingConfirmation ? 'Sending…' : 'Resend confirmation email'}
+          </button>
           <Link className="account-inline-link" to="/signin">Back to sign in</Link>
         </div>
       ) : (
