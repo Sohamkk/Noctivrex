@@ -3,14 +3,22 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PageHeader } from '../../components/brand/PageHeader';
 import { useAuth } from '../../lib/auth/AuthProvider';
+import {
+  callBilling,
+  loadRazorpayCheckout,
+  type SubscriptionPlan,
+  type SubscriptionStatus,
+} from '../../lib/billing';
 import { localDateKey, localDayBounds } from '../../lib/dates';
 import { dailyBudget, kcalBurned, stepsFromDistance } from '../../lib/engine/activity';
 import { ageFromDob } from '../../lib/engine/schemas';
+import { eligibleMeals, generateWeek, thinSlots } from '../../lib/engine/planner';
 import { calculateStepProgress } from '../../lib/engine/stepProgress';
 import { calcTargets } from '../../lib/engine/targets';
-import type { ActivityLevel, Goal, Sex, Slot } from '../../lib/engine/types';
+import type { ActivityLevel, DietType, Goal, Meal, PlanItem, Sex, Slot } from '../../lib/engine/types';
 import { callSpotify, type SpotifyPlaylist, type SpotifyPlaylistPage, type SpotifyStatus } from '../../lib/spotify';
 import { getSupabaseClient } from '../../lib/supabase/client';
+import type { Json } from '../../lib/supabase/database.types';
 import { estimateWorkoutCalories, recommendedSets, workoutPlans, type WorkoutPlan } from '../../lib/workouts';
 
 interface Profile {
@@ -66,8 +74,41 @@ const mealNames: Record<Slot, string> = {
   snack: 'Snack',
 };
 
+const dietNames: Record<DietType, string> = {
+  vegan: 'Vegan',
+  vegetarian: 'Vegetarian',
+  eggetarian: 'Eggetarian',
+  pescatarian: 'Pescatarian',
+  non_veg: 'Non-vegetarian',
+};
+
+interface PlannedMeal extends PlanItem {
+  name: string;
+  ingredients: string[];
+  allergens: string[];
+}
+
+interface PlannedDay {
+  date: string;
+  meals: PlannedMeal[];
+}
+
 function numberValue(value: number | string | null | undefined): number {
   return Number(value ?? 0);
+}
+
+function mondayDate(date = new Date()): string {
+  const monday = new Date(date);
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  return localDateKey(monday);
+}
+
+function isSlot(value: string): value is Slot {
+  return value === 'breakfast' || value === 'lunch' || value === 'dinner' || value === 'snack';
+}
+
+function stringArray(value: Json | null): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
 export default function Dashboard() {
@@ -78,6 +119,23 @@ export default function Dashboard() {
   const { start, end } = useMemo(() => localDayBounds(), []);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [activities, setActivities] = useState<ActivityLog[]>([]);
+  const [subscription, setSubscription] = useState<SubscriptionStatus>({
+    active: false,
+    status: null,
+    plan: null,
+    currentPeriodEnd: null,
+    cancelAtCycleEnd: false,
+  });
+  const [billingLoading, setBillingLoading] = useState(true);
+  const [billingBusy, setBillingBusy] = useState(false);
+  const [billingError, setBillingError] = useState<string | null>(null);
+  const [mealPlan, setMealPlan] = useState<PlannedDay[] | null>(null);
+  const [mealPlanLoading, setMealPlanLoading] = useState(true);
+  const [mealPlanBusy, setMealPlanBusy] = useState(false);
+  const [mealPlanError, setMealPlanError] = useState<string | null>(null);
+  const [dietType, setDietType] = useState<DietType>('vegan');
+  const [mealsPerDay, setMealsPerDay] = useState<3 | 4 | 5>(3);
+  const [allergyText, setAllergyText] = useState('');
   const [spotifyStatus, setSpotifyStatus] = useState<SpotifyStatus>({ connected: false });
   const [spotifyPlaylists, setSpotifyPlaylists] = useState<SpotifyPlaylist[]>([]);
   const [spotifyTotal, setSpotifyTotal] = useState(0);
@@ -104,6 +162,7 @@ export default function Dashboard() {
   const [completedExercises, setCompletedExercises] = useState<string[]>([]);
   const [workoutStartedAt, setWorkoutStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const weekStart = useMemo(() => mondayDate(), []);
   const oauthHandled = useRef(false);
   const spotifyPlaylistsLoaded = useRef(false);
   const oauthCode = searchParams.get('code');
@@ -291,6 +350,117 @@ export default function Dashboard() {
   }, [end, navigate, refreshKey, start, today, user]);
 
   useEffect(() => {
+    if (!user) return;
+    let active = true;
+    setBillingLoading(true);
+    setBillingError(null);
+    void callBilling<SubscriptionStatus>('status')
+      .then((status) => {
+        if (active) setSubscription(status);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setBillingError(error instanceof Error ? error.message : 'Unable to load subscription status.');
+        }
+      })
+      .finally(() => {
+        if (active) setBillingLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshKey, user]);
+
+  useEffect(() => {
+    if (!user) return;
+    const userId = user.id;
+    let active = true;
+    setMealPlanLoading(true);
+    setMealPlanError(null);
+
+    async function loadMealPlan() {
+      const client = getSupabaseClient();
+      if (!client) throw new Error('Supabase authentication is not configured.');
+
+      const { data: savedPlan, error: savedPlanError } = await client.from('meal_plans')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('week_start', weekStart)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (savedPlanError) throw savedPlanError;
+      if (!savedPlan) {
+        if (active) setMealPlan(null);
+        return;
+      }
+
+      const { data: savedItems, error: savedItemsError } = await client.from('meal_plan_items')
+        .select('plan_date, slot, meal_id, servings, kcal, protein_g, carbs_g, fat_g')
+        .eq('plan_id', savedPlan.id)
+        .order('plan_date', { ascending: true });
+      if (savedItemsError) throw savedItemsError;
+      const mealIds = [...new Set((savedItems ?? []).flatMap((item) => item.meal_id ? [item.meal_id] : []))];
+      const mealsById = new Map<string, { name: string; ingredients: string[]; allergens: string[] }>();
+      if (mealIds.length > 0) {
+        const { data: meals, error: mealsError } = await client.from('meals')
+          .select('id, name, ingredients, allergens')
+          .in('id', mealIds);
+        if (mealsError) throw mealsError;
+        for (const meal of meals ?? []) {
+          mealsById.set(meal.id, {
+            name: meal.name,
+            ingredients: stringArray(meal.ingredients),
+            allergens: meal.allergens ?? [],
+          });
+        }
+      }
+
+      const mealsByDate = new Map<string, PlannedMeal[]>();
+      for (const item of savedItems ?? []) {
+        if (!isSlot(item.slot)) throw new Error(`Unknown meal slot in saved plan: ${item.slot}`);
+        const meal = item.meal_id ? mealsById.get(item.meal_id) : undefined;
+        if (!meal) throw new Error('A saved meal is no longer available. Generate a new plan to replace it.');
+        const meals = mealsByDate.get(item.plan_date) ?? [];
+        meals.push({
+          slot: item.slot,
+          mealId: item.meal_id ?? '',
+          name: meal.name,
+          ingredients: meal.ingredients,
+          allergens: meal.allergens,
+          servings: numberValue(item.servings) || 1,
+          kcal: numberValue(item.kcal),
+          proteinG: numberValue(item.protein_g),
+          carbsG: numberValue(item.carbs_g),
+          fatG: numberValue(item.fat_g),
+        });
+        mealsByDate.set(item.plan_date, meals);
+      }
+
+      const firstDay = new Date(`${weekStart}T12:00:00`);
+      const days = Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(firstDay);
+        date.setDate(firstDay.getDate() + index);
+        const dateKey = localDateKey(date);
+        return { date: dateKey, meals: mealsByDate.get(dateKey) ?? [] };
+      });
+      if (active) setMealPlan(days);
+    }
+
+    void loadMealPlan()
+      .catch((error: unknown) => {
+        if (active) setMealPlanError(error instanceof Error ? error.message : 'Unable to load your meal plan.');
+      })
+      .finally(() => {
+        if (active) setMealPlanLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [refreshKey, user, weekStart]);
+
+  useEffect(() => {
     if (!spotifyStatus.connected || spotifyPlaylistsLoaded.current) return;
     spotifyPlaylistsLoaded.current = true;
     let active = true;
@@ -433,7 +603,180 @@ export default function Dashboard() {
     }
   }
 
+  async function subscribeToPlan(plan: SubscriptionPlan) {
+    setBillingBusy(true);
+    setBillingError(null);
+    try {
+      const { keyId, subscriptionId } = await callBilling<{
+        keyId: string;
+        subscriptionId: string;
+      }>('create', { plan });
+      await loadRazorpayCheckout();
+      const Razorpay = window.Razorpay;
+      if (!Razorpay) throw new Error('Razorpay Checkout is unavailable in this browser.');
+
+      const checkout = new Razorpay({
+        key: keyId,
+        subscription_id: subscriptionId,
+        name: 'Noctivrex',
+        description: plan === 'monthly' ? 'Monthly Premium membership' : 'Yearly Premium membership',
+        prefill: {
+          name: profile?.display_name ?? undefined,
+          email: user?.email,
+        },
+        handler: async (result) => {
+          try {
+            await callBilling('verify', {
+              subscriptionId: result.razorpay_subscription_id,
+              paymentId: result.razorpay_payment_id,
+              signature: result.razorpay_signature,
+            });
+            let latestStatus: SubscriptionStatus | null = null;
+            for (let attempt = 0; attempt < 6; attempt += 1) {
+              latestStatus = await callBilling<SubscriptionStatus>('status');
+              setSubscription(latestStatus);
+              if (latestStatus.active) break;
+              if (attempt < 5) await new Promise((resolve) => window.setTimeout(resolve, 2000));
+            }
+            if (latestStatus?.active) {
+              toast.success('Noctivrex Premium is active.');
+              setRefreshKey((key) => key + 1);
+            } else {
+              toast('Payment verified. Premium access will appear after Razorpay confirms your subscription.');
+            }
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Please try again.';
+            setBillingError(message);
+            toast.error('Unable to verify your subscription', { description: message });
+          } finally {
+            setBillingBusy(false);
+          }
+        },
+        modal: { ondismiss: () => setBillingBusy(false) },
+        theme: { color: '#193b32' },
+      });
+      checkout.on('payment.failed', (result) => {
+        const message = result.error?.description ?? 'The payment did not complete. Please try again.';
+        setBillingError(message);
+        toast.error('Razorpay payment failed', { description: message });
+        setBillingBusy(false);
+      });
+      checkout.open();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Please try again.';
+      setBillingError(message);
+      toast.error('Unable to start Razorpay Checkout', { description: message });
+      setBillingBusy(false);
+    }
+  }
+
+  async function cancelSubscription() {
+    if (!window.confirm('Cancel renewal at the end of your current billing period?')) return;
+    setBillingBusy(true);
+    setBillingError(null);
+    try {
+      await callBilling('cancel');
+      const status = await callBilling<SubscriptionStatus>('status');
+      setSubscription(status);
+      toast.success('Your subscription will not renew.');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Please try again.';
+      setBillingError(message);
+      toast.error('Unable to cancel subscription', { description: message });
+    } finally {
+      setBillingBusy(false);
+    }
+  }
+
+  async function generateMealPlan() {
+    if (!targets || !user) return;
+    setMealPlanBusy(true);
+    setMealPlanError(null);
+    try {
+      const client = getSupabaseClient();
+      if (!client) throw new Error('Supabase authentication is not configured.');
+
+      const { data: mealRows, error: mealsError } = await client.from('meals')
+        .select('id, name, slot, diet_type, allergens, cuisine, kcal, protein_g, carbs_g, fat_g');
+      if (mealsError) throw mealsError;
+
+      const catalog: Meal[] = (mealRows ?? [])
+        .filter((meal) => meal.kcal !== null && meal.kcal > 0)
+        .map((meal) => ({
+          id: meal.id,
+          name: meal.name,
+          slot: meal.slot,
+          dietType: meal.diet_type,
+          allergens: (meal.allergens ?? []).map((allergen) => allergen.toLowerCase()),
+          cuisine: meal.cuisine ?? '',
+          kcal: meal.kcal ?? 0,
+          proteinG: numberValue(meal.protein_g),
+          carbsG: numberValue(meal.carbs_g),
+          fatG: numberValue(meal.fat_g),
+        }));
+      const allergies = [...new Set(
+        allergyText.split(',').map((allergen) => allergen.trim().toLowerCase()).filter(Boolean),
+      )];
+      const prefs = { dietType, allergies, cuisines: [], mealsPerDay };
+      const pool = eligibleMeals(catalog, prefs);
+      const missingSlots = thinSlots(pool, mealsPerDay);
+      if (missingSlots.length > 0) {
+        throw new Error(`The meal catalog needs at least three ${dietNames[dietType].toLowerCase()} options for: ${missingSlots.map((slot) => mealNames[slot]).join(', ')}.`);
+      }
+
+      const generated = generateWeek(catalog, prefs, targets);
+      if (generated.some((day) => day.length !== mealsPerDay)) {
+        throw new Error('The available meals could not meet your daily targets. Try another meal pattern or ask support to expand the meal catalog.');
+      }
+
+      const firstDay = new Date(`${weekStart}T12:00:00`);
+      const items = generated.flatMap((dayItems, dayIndex) => {
+        const date = new Date(firstDay);
+        date.setDate(firstDay.getDate() + dayIndex);
+        const planDate = localDateKey(date);
+        return dayItems.map((item) => ({
+          plan_date: planDate,
+          slot: item.slot,
+          meal_id: item.mealId,
+          servings: item.servings,
+          kcal: item.kcal,
+          protein_g: item.proteinG,
+          carbs_g: item.carbsG,
+          fat_g: item.fatG,
+        }));
+      });
+      const { error: saveError } = await client.rpc('save_meal_plan', {
+        p_week_start: weekStart,
+        p_target_snapshot: {
+          calorieTarget: targets.calorieTarget,
+          proteinG: targets.proteinG,
+          carbsG: targets.carbsG,
+          fatG: targets.fatG,
+        },
+        p_items: items,
+      });
+      if (saveError) {
+        if (saveError.message.includes('PLAN_GENERATION_LIMIT')) {
+          throw new Error('Your free plan has been used this week. Upgrade to Premium for additional meal plans.');
+        }
+        throw saveError;
+      }
+      toast.success('Your weekly diet plan is ready.');
+      setRefreshKey((key) => key + 1);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Please try again.';
+      setMealPlanError(message);
+      toast.error('Unable to generate your diet plan', { description: message });
+    } finally {
+      setMealPlanBusy(false);
+    }
+  }
+
   function startWorkout(plan: WorkoutPlan) {
+    if (plan.premium && !subscription.active) {
+      toast.error('Upgrade to Premium to start this workout.');
+      return;
+    }
     setActiveWorkout(plan);
     setCompletedExercises([]);
     setWorkoutStartedAt(Date.now());
@@ -449,6 +792,11 @@ export default function Dashboard() {
 
   async function finishWorkout() {
     if (!activeWorkout || !profile || !user || workoutStartedAt === null) return;
+    if (activeWorkout.premium && !subscription.active) {
+      toast.error('Your Premium subscription is not active.');
+      cancelWorkout();
+      return;
+    }
     if (!activeWorkout.exercises.every((exercise) => completedExercises.includes(exercise.id))) {
       toast.error('Complete each exercise before saving the workout.');
       return;
@@ -674,33 +1022,186 @@ export default function Dashboard() {
               <p>Estimated from your age, height, weight, sex, activity level, and goal. Food eaten starts at 0; your suggested target is personalized. The allowance includes {profile.eat_back_percent ?? 50}% of estimated activity. Not medical advice.</p>
             </section>
 
+            <section className="subscription-panel" id="premium-membership" aria-labelledby="subscription-title">
+              <div className="subscription-heading">
+                <div>
+                  <span className="eyebrow">NOCTIVREX / MEMBERSHIP</span>
+                  <h2 id="subscription-title">Make room for more.</h2>
+                  <p>Premium adds unlimited weekly meal-plan generations and three extra guided workouts. Your core tracker stays free.</p>
+                </div>
+                {subscription.active && <span className="premium-badge">PREMIUM ACTIVE</span>}
+              </div>
+              {billingError && <p className="form-alert" role="alert">{billingError}</p>}
+              {billingLoading ? (
+                <p className="subscription-note">Checking your membership…</p>
+              ) : subscription.active ? (
+                <div className="subscription-active">
+                  <p>
+                    Your {subscription.plan ?? 'Premium'} plan is active
+                    {subscription.currentPeriodEnd
+                      ? ` through ${new Date(subscription.currentPeriodEnd).toLocaleDateString()}.`
+                      : '.'}
+                  </p>
+                  {subscription.cancelAtCycleEnd ? (
+                    <p className="subscription-note">Your plan will end at the close of this billing period.</p>
+                  ) : (
+                    <button
+                      className="button button-quiet"
+                      type="button"
+                      onClick={() => void cancelSubscription()}
+                      disabled={billingBusy}
+                    >
+                      {billingBusy ? 'Updating…' : 'Cancel renewal'}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="subscription-options">
+                    <article>
+                      <h3>Monthly</h3>
+                      <p>Renews monthly. Price shown securely at checkout.</p>
+                      <button
+                        className="button button-dark"
+                        type="button"
+                        onClick={() => void subscribeToPlan('monthly')}
+                        disabled={billingBusy}
+                      >
+                        {billingBusy ? 'Opening checkout…' : 'Choose monthly'}
+                      </button>
+                    </article>
+                    <article>
+                      <h3>Yearly</h3>
+                      <p>Renews yearly. Price shown securely at checkout.</p>
+                      <button
+                        className="button button-dark"
+                        type="button"
+                        onClick={() => void subscribeToPlan('yearly')}
+                        disabled={billingBusy}
+                      >
+                        {billingBusy ? 'Opening checkout…' : 'Choose yearly'}
+                      </button>
+                    </article>
+                  </div>
+                  <p className="subscription-note">Razorpay shows the configured price at checkout. Subscriptions renew automatically until canceled; cancellation takes effect at the end of the billing period.</p>
+                </>
+              )}
+            </section>
+
+            <section className="diet-plan-section" aria-labelledby="diet-plan-title">
+              <div className="diet-plan-heading">
+                <div>
+                  <span className="eyebrow">NUTRITION / YOUR WEEK</span>
+                  <h2 id="diet-plan-title">A plan that fits your day.</h2>
+                  <p>Build a seven-day meal outline from your calorie and protein targets. Nutrition values are estimates, not medical advice.</p>
+                </div>
+                <span className="diet-plan-week">WEEK OF {new Date(`${weekStart}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+              </div>
+              <div className="diet-plan-controls">
+                <label>
+                  Eating style
+                  <select value={dietType} onChange={(event) => setDietType(event.target.value as DietType)}>
+                    {(Object.keys(dietNames) as DietType[]).map((type) => (
+                      <option key={type} value={type}>{dietNames[type]}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Meals per day
+                  <select
+                    value={mealsPerDay}
+                    onChange={(event) => setMealsPerDay(Number(event.target.value) as 3 | 4 | 5)}
+                  >
+                    <option value={3}>3 meals</option>
+                    <option value={4}>3 meals + snack</option>
+                    <option value={5}>3 meals + 2 snacks</option>
+                  </select>
+                </label>
+                <label>
+                  Allergens to exclude
+                  <input
+                    type="text"
+                    maxLength={300}
+                    placeholder="e.g. peanuts, sesame"
+                    value={allergyText}
+                    onChange={(event) => setAllergyText(event.target.value)}
+                  />
+                </label>
+                <button
+                  className="button button-dark"
+                  type="button"
+                  onClick={() => void generateMealPlan()}
+                  disabled={mealPlanBusy || mealPlanLoading || !targets}
+                >
+                  {mealPlanBusy ? 'Building your week…' : mealPlan ? 'Generate another plan' : 'Generate weekly plan'}
+                </button>
+              </div>
+              <p className="subscription-note">
+                Free includes one plan generation each week. Premium unlocks additional generations. Enter allergens separated by commas; always verify ingredient labels. Starter nutrition values are estimates.
+              </p>
+              {mealPlanError && <p className="form-alert" role="alert">{mealPlanError}</p>}
+              {mealPlanLoading ? (
+                <p className="subscription-note">Loading your saved meal plan…</p>
+              ) : mealPlan ? (
+                <div className="meal-plan-days">
+                  {mealPlan.map((day) => (
+                    <article className="meal-plan-day" key={day.date}>
+                      <h3>{new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</h3>
+                      <p className="meal-plan-summary">
+                        {day.meals.reduce((total, meal) => total + meal.kcal, 0)} kcal estimate · {day.meals.reduce((total, meal) => total + meal.proteinG, 0)}g protein
+                      </p>
+                      {day.meals.map((meal, index) => (
+                        <div className="meal-plan-item" key={`${meal.mealId}-${meal.slot}-${index}`}>
+                          <span className="meal-plan-slot">{mealNames[meal.slot]}</span>
+                          <strong>{meal.name}</strong>
+                          <small>{meal.servings} serving{meal.servings === 1 ? '' : 's'} · {meal.kcal} kcal · {meal.proteinG}g protein</small>
+                          {meal.ingredients.length > 0 && <small>Ingredients: {meal.ingredients.join(', ')}</small>}
+                          {meal.allergens.length > 0 && <small>Allergens: {meal.allergens.join(', ')}</small>}
+                        </div>
+                      ))}
+                    </article>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+
             <section className="workout-section" aria-labelledby="workout-title">
               <div className="workout-section-heading">
                 <div>
                   <span className="eyebrow">TRAINING / PERSONALIZED START</span>
                   <h2 id="workout-title">Build strength at your pace.</h2>
                 </div>
-                <p>{recommendedSets(profile.activity_level)} sets per exercise, based on your selected activity level. Choose a bodyweight or gym session.</p>
+                <p>{recommendedSets(profile.activity_level)} sets per exercise, based on your selected activity level. Premium adds three guided sessions.</p>
               </div>
               {workoutError && <p className="form-alert" role="alert">{workoutError}</p>}
               <div className="workout-plan-grid">
                 {workoutPlans.map((plan) => (
                   <article className="workout-plan-card" key={plan.id}>
-                    <span className="workout-kind">{plan.kind === 'bodyweight' ? 'NO GYM NEEDED' : 'GYM SESSION'}</span>
+                    <span className="workout-kind">
+                      {plan.premium ? 'PREMIUM / ' : ''}{plan.kind === 'bodyweight' ? 'NO GYM NEEDED' : 'GYM SESSION'}
+                    </span>
                     <h3>{plan.title}</h3>
                     <p>{plan.description}</p>
-                    <ul>
-                      {plan.exercises.map((exercise) => (
-                        <li key={exercise.id}>{exercise.name}<span>{exercise.prescription}</span></li>
-                      ))}
-                    </ul>
+                    {plan.premium && !subscription.active ? (
+                      <p className="premium-workout-locked">Unlock this guided session with a Premium membership.</p>
+                    ) : (
+                      <ul>
+                        {plan.exercises.map((exercise) => (
+                          <li key={exercise.id}>{exercise.name}<span>{exercise.prescription}</span></li>
+                        ))}
+                      </ul>
+                    )}
                     <button
                       className="button button-dark account-submit"
                       type="button"
-                      onClick={() => startWorkout(plan)}
+                      onClick={() => plan.premium && !subscription.active
+                        ? void subscribeToPlan('monthly')
+                        : startWorkout(plan)}
                       disabled={Boolean(activeWorkout) || Boolean(workoutError) || submitting}
                     >
-                      {activeWorkout?.id === plan.id ? 'Workout in progress' : 'Start this workout'}
+                      {plan.premium && !subscription.active
+                        ? 'Unlock with Premium'
+                        : activeWorkout?.id === plan.id ? 'Workout in progress' : 'Start this workout'}
                     </button>
                   </article>
                 ))}

@@ -93,6 +93,49 @@ type WorkoutLogRow = {
   completed_at: string;
 };
 
+type MealRow = {
+  id: string;
+  name: string;
+  slot: Slot;
+  diet_type: 'vegan' | 'vegetarian' | 'eggetarian' | 'pescatarian' | 'non_veg';
+  allergens: string[] | null;
+  cuisine: string | null;
+  kcal: number | null;
+  protein_g: number | null;
+  carbs_g: number | null;
+  fat_g: number | null;
+  fiber_g: number | null;
+  serving_desc: string | null;
+  ingredients: Json | null;
+  prep_minutes: number | null;
+};
+
+type MealPlanRow = {
+  id: string;
+  user_id: string;
+  week_start: string;
+  target_snapshot: Json | null;
+  created_at: string | null;
+};
+
+type MealPlanItemRow = {
+  id: string;
+  plan_id: string;
+  user_id: string;
+  plan_date: string;
+  slot: string;
+  meal_id: string | null;
+  servings: number | null;
+  kcal: number | null;
+  protein_g: number | null;
+  carbs_g: number | null;
+  fat_g: number | null;
+  eaten: boolean | null;
+  swapped_from: string | null;
+};
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
 export interface Database {
   public: {
     Tables: {
@@ -103,9 +146,17 @@ export interface Database {
       activities: Table<ActivityRow, Partial<ActivityRow> & Pick<ActivityRow, 'user_id' | 'type' | 'source' | 'started_at'>, Partial<ActivityRow>>;
       food_logs: Table<FoodLogRow, Partial<FoodLogRow> & Pick<FoodLogRow, 'user_id' | 'logged_on' | 'meal_slot' | 'food_name'>, Partial<FoodLogRow>>;
       workout_logs: Table<WorkoutLogRow, Partial<WorkoutLogRow> & Pick<WorkoutLogRow, 'user_id' | 'workout_type' | 'workout_name' | 'duration_minutes'>, Partial<WorkoutLogRow>>;
+      meals: Table<MealRow, Partial<MealRow> & Pick<MealRow, 'name' | 'slot' | 'diet_type'>, Partial<MealRow>>;
+      meal_plans: Table<MealPlanRow, Partial<MealPlanRow> & Pick<MealPlanRow, 'user_id' | 'week_start'>, Partial<MealPlanRow>>;
+      meal_plan_items: Table<MealPlanItemRow, Partial<MealPlanItemRow> & Pick<MealPlanItemRow, 'plan_id' | 'user_id' | 'plan_date' | 'slot'>, Partial<MealPlanItemRow>>;
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      save_meal_plan: {
+        Args: { p_week_start: string; p_target_snapshot: Json; p_items: Json };
+        Returns: string;
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

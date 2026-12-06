@@ -887,6 +887,214 @@ h3,
   opacity: 0.6;
 }
 
+.subscription-panel,
+.diet-plan-section {
+  margin-top: 30px;
+  padding: clamp(22px, 3vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.subscription-heading,
+.diet-plan-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.subscription-heading h2,
+.diet-plan-heading h2 {
+  margin: 8px 0 7px;
+  font-family: Anton, Impact, sans-serif;
+  font-size: clamp(28px, 3.5vw, 40px);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.subscription-heading p,
+.diet-plan-heading > div > p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.premium-badge,
+.diet-plan-week {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--primary-ink);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+}
+
+.subscription-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.subscription-options article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--bg);
+}
+
+.subscription-options h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.subscription-options p,
+.subscription-active p,
+.subscription-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.subscription-options .button {
+  margin-top: auto;
+}
+
+.subscription-active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.subscription-note {
+  margin-top: 14px;
+}
+
+.subscription-panel .form-alert,
+.diet-plan-section .form-alert {
+  margin-top: 14px;
+}
+
+.diet-plan-heading {
+  margin-bottom: 18px;
+}
+
+.diet-plan-heading .eyebrow {
+  color: var(--primary-ink);
+}
+
+.diet-plan-week {
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.diet-plan-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 0.8fr) minmax(160px, 1.3fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.diet-plan-controls label {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.diet-plan-controls select,
+.diet-plan-controls input {
+  width: 100%;
+  min-height: 43px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.diet-plan-controls .button {
+  min-height: 43px;
+  white-space: nowrap;
+}
+
+.meal-plan-days {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.meal-plan-day {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.meal-plan-day h3 {
+  margin: 0 0 11px;
+  font-size: 13px;
+}
+
+.meal-plan-summary {
+  margin: -5px 0 10px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.meal-plan-item {
+  display: grid;
+  gap: 3px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+
+.meal-plan-slot {
+  color: var(--primary-ink);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.meal-plan-item strong {
+  font-size: 10px;
+}
+
+.meal-plan-item small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.premium-workout-locked {
+  display: grid;
+  min-height: 90px;
+  place-items: center;
+  margin: 0 0 18px;
+  padding: 15px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
 .workout-section {
   margin-top: 40px;
 }
@@ -1353,9 +1561,20 @@ h3,
   }
 
   .workout-section-heading,
-  .spotify-panel-heading {
+  .spotify-panel-heading,
+  .subscription-heading,
+  .diet-plan-heading,
+  .subscription-active {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .diet-plan-controls {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .diet-plan-controls > .button {
+    grid-column: 1 / -1;
   }
 
   .spotify-playlist-grid {
@@ -1469,8 +1688,18 @@ h3,
   }
 
   .workout-plan-grid,
-  .spotify-playlist-grid {
+  .spotify-playlist-grid,
+  .subscription-options,
+  .meal-plan-days {
     grid-template-columns: 1fr;
+  }
+
+  .diet-plan-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .diet-plan-controls > .button {
+    grid-column: auto;
   }
 
   .spotify-actions {

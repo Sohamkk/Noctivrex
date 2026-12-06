@@ -3,7 +3,8 @@ import { estimateWorkoutCalories, recommendedSets, workoutPlans } from './workou
 
 describe('workout guidance', () => {
   it('offers both bodyweight and gym options with safe, actionable cues', () => {
-    expect(workoutPlans.map((plan) => plan.kind)).toEqual(['bodyweight', 'gym']);
+    expect(workoutPlans.filter((plan) => !plan.premium).map((plan) => plan.kind)).toEqual(['bodyweight', 'gym']);
+    expect(workoutPlans.filter((plan) => plan.premium)).toHaveLength(3);
     expect(workoutPlans.every((plan) => plan.exercises.length >= 5)).toBe(true);
     expect(workoutPlans.every((plan) => plan.exercises.every((exercise) => exercise.coaching.length > 0))).toBe(true);
   });
