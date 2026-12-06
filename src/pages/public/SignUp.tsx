@@ -12,8 +12,6 @@ export default function SignUp() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [confirmationSent, setConfirmationSent] = useState(false);
-  const [resendingConfirmation, setResendingConfirmation] = useState(false);
 
   if (loading) return <div className="skeleton" />;
   if (user) return <Navigate to="/onboarding" replace />;
@@ -42,7 +40,10 @@ export default function SignUp() {
       } else if (data.session) {
         navigate('/onboarding', { replace: true });
       } else {
-        setConfirmationSent(true);
+        toast.error('Unable to sign in after creating account', {
+          description:
+            'Check that email confirmation is disabled in Supabase Auth and that this email is not already registered.',
+        });
       }
     } catch (error) {
       toast.error('Unable to create account', {
@@ -73,113 +74,64 @@ export default function SignUp() {
     }
   }
 
-  async function resendConfirmation() {
-    const client = getSupabaseClient();
-    if (!client) {
-      toast.error('Authentication is not configured.');
-      return;
-    }
-
-    setResendingConfirmation(true);
-    try {
-      const { error } = await client.auth.resend({
-        type: 'signup',
-        email: email.trim(),
-        options: { emailRedirectTo: window.location.origin },
-      });
-      if (error) {
-        toast.error('Unable to resend confirmation', { description: error.message });
-      } else {
-        toast.success('If this account needs confirmation, a new link is on the way.');
-      }
-    } catch (error) {
-      toast.error('Unable to resend confirmation', {
-        description: error instanceof Error ? error.message : 'Please try again.',
-      });
-    } finally {
-      setResendingConfirmation(false);
-    }
-  }
-
   return (
     <AuthFrame
       eyebrow="Start where you are"
       title="Make room for stronger days."
       description="Create your account, then set up a plan that fits your life."
     >
-      {confirmationSent ? (
-        <div className="account-card-heading" role="status">
-          <h2>Check your email</h2>
-          <p>
-            Check {email} for a confirmation link. Supabase securely manages your password;
-            confirm your email before signing in. Check your spam folder if the message is missing.
-          </p>
-          <button
-            className="button account-google"
-            type="button"
-            onClick={resendConfirmation}
-            disabled={resendingConfirmation}
-          >
-            {resendingConfirmation ? 'Sending…' : 'Resend confirmation email'}
-          </button>
-          <Link className="account-inline-link" to="/signin">Back to sign in</Link>
-        </div>
-      ) : (
-        <>
-          <div className="account-card-heading">
-            <h2>Create account</h2>
-            <p>Just the essentials to get started.</p>
-          </div>
-          {authError && <p className="form-alert" role="alert">{authError}</p>}
-          <form className="account-form" onSubmit={createAccount}>
-            <label>
-              Name
-              <input
-                type="text"
-                autoComplete="name"
-                minLength={1}
-                maxLength={100}
-                required
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </label>
-            <label>
-              Email
-              <input
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-            <label>
-              Password
-              <input
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-              <span className="field-hint">Use at least 8 characters.</span>
-            </label>
-            <button className="button button-dark account-submit" type="submit" disabled={submitting}>
-              {submitting ? 'Creating account…' : 'Create account'}
-            </button>
-          </form>
-          <div className="account-divider"><span>or</span></div>
-          <button className="button account-google" type="button" onClick={signUpWithGoogle}>
-            <span className="google-g" aria-hidden="true">G</span>
-            Continue with Google
-          </button>
-          <p className="account-switch">
-            Already have an account? <Link to="/signin">Sign in</Link>
-          </p>
-        </>
-      )}
+      <div className="account-card-heading">
+        <h2>Create account</h2>
+        <p>Just the essentials to get started.</p>
+      </div>
+      {authError && <p className="form-alert" role="alert">{authError}</p>}
+      <form className="account-form" onSubmit={createAccount}>
+        <label>
+          Name
+          <input
+            type="text"
+            autoComplete="name"
+            minLength={1}
+            maxLength={100}
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <label>
+          Email
+          <input
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <span className="field-hint">Use at least 8 characters.</span>
+        </label>
+        <button className="button button-dark account-submit" type="submit" disabled={submitting}>
+          {submitting ? 'Creating account…' : 'Create account'}
+        </button>
+      </form>
+      <div className="account-divider"><span>or</span></div>
+      <button className="button account-google" type="button" onClick={signUpWithGoogle}>
+        <span className="google-g" aria-hidden="true">G</span>
+        Continue with Google
+      </button>
+      <p className="account-switch">
+        Already have an account? <Link to="/signin">Sign in</Link>
+      </p>
     </AuthFrame>
   );
 }
