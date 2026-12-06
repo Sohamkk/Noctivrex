@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noctivrex: Set it once. We do the math.</title>
+<meta name="description" content="Noctivrex calculates your daily calories, builds your weekly meal plan, and tracks your steps and runs.">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <a href="#top" class="brand" aria-label="Noctivrex home">
+    <svg viewBox="0 0 300 300" width="36" height="36" aria-hidden="true">
+      <circle cx="150" cy="150" r="140" fill="#0D1115"/>
+      <circle cx="150" cy="150" r="118" fill="none" stroke="#C6FF00" stroke-width="14" stroke-linecap="round" stroke-dasharray="618 124"/>
+      <path d="M96 204V96L204 204V96" fill="none" stroke="#F5F7FA" stroke-width="22"/>
+      <defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF5A1F"/><stop offset="1" stop-color="#FFC21F"/></linearGradient></defs>
+      <path d="M0 -38C12 -18 30 -6 26 18C23 34 8 40 -2 36C2 24 -6 14 -14 6C-18 18 -26 22 -24 32C-38 18 -34 -4 -20 -18C-8 -28 -2 -28 0 -38Z" transform="translate(252 90) rotate(24)" fill="url(#fl)"/>
+    </svg>
+    <span class="display wordmark">NOCTI<b>VREX</b></span>
+  </a>
+  <nav><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a class="btn" href="#start">Get my free plan</a></nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div>
+      <h1>Set your goal once. We do the <em>math.</em></h1>
+      <p class="sub">Noctivrex calculates your daily calories, builds your weekly meal plan, and tracks your steps and runs, all in one place.</p>
+      <a class="btn" href="#start">Get my free plan</a> <a class="ghost" href="#how">See how it works</a>
+    </div>
+    <div class="phone" aria-label="Sample dashboard">
+      <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="50" class="track"/><circle id="heroRing" cx="60" cy="60" r="50" class="fill" pathLength="100" stroke-dasharray="0 100"/></svg>
+      <div class="ringnum"><span id="heroKcal" class="display num">2083</span><small>kcal left</small></div>
+      <div class="macros"><i style="--c:#3B82F6;--w:80%"></i><i style="--c:#F59E0B;--w:60%"></i><i style="--c:#F43F5E;--w:45%"></i></div>
+    </div>
+  </section>
+
+  <section id="how" class="wrap">
+    <h2>How it works</h2>
+    <div class="grid3">
+      <article class="card"><h3>1. Tell us about you</h3><p>Body details and a goal, entered once.</p></article>
+      <article class="card"><h3>2. We do the math</h3><p>BMR, activity and goal become a calorie and macro target.</p></article>
+      <article class="card"><h3>3. Eat, move, adapt</h3><p>A 7-day plan that fits your diet, with steps and runs tracked.</p></article>
+    </div>
+  </section>
+
+  <section id="start" class="wrap">
+    <h2>Get my free plan</h2>
+    <form id="form" class="card form" novalidate>
+      <label>Sex<select name="sex"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></label>
+      <label>Age<input name="age" inputmode="decimal" value="30"></label>
+      <label>Height (cm)<input name="height" inputmode="decimal" value="175"></label>
+      <label>Weight (kg)<input name="weight" inputmode="decimal" value="75"></label>
+      <label>Goal<select name="goal"><option value="lose">Lose weight</option><option value="maintain">Maintain</option><option value="gain">Build muscle</option></select></label>
+      <label>Pace (kg per week)<select name="pace"><option>0.25</option><option selected>0.5</option><option>0.75</option></select></label>
+      <label>Activity<select name="activity"><option value="sedentary">Sedentary: desk job, little exercise</option><option value="light">Light: 1-3 days a week</option><option value="moderate" selected>Moderate: 3-5 days</option><option value="active">Active: 6-7 days</option><option value="very_active">Very active: physical job plus training</option></select></label>
+      <label>Diet<select name="diet"><option value="non_veg">Non-vegetarian</option><option value="pescatarian">Pescatarian</option><option value="eggetarian">Eggetarian</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option></select></label>
+      <label>Meals per day<select name="mpd"><option>3</option><option>4</option><option>5</option></select></label>
+      <fieldset><legend>Allergies</legend>
+        <label class="chk"><input type="checkbox" name="al" value="gluten">Gluten</label>
+        <label class="chk"><input type="checkbox" name="al" value="dairy">Dairy</label>
+        <label class="chk"><input type="checkbox" name="al" value="eggs">Eggs</label>
+        <label class="chk"><input type="checkbox" name="al" value="peanuts">Peanuts</label>
+        <label class="chk"><input type="checkbox" name="al" value="soy">Soy</label>
+      </fieldset>
+      <label class="chk"><input type="checkbox" name="health"> I am pregnant, breastfeeding, or have a medical condition that affects my diet</label>
+      <label class="chk"><input type="checkbox" name="terms" required> I am 18 or over and accept the Terms and Health Disclaimer</label>
+      <p id="err" class="err" role="alert"></p>
+      <button class="btn" type="submit">Build my plan</button>
+    </form>
+    <div id="result" hidden>
+      <div class="card targets" id="targets"></div>
+      <p class="note">Estimates only. Not medical advice.</p>
+      <div class="row"><button class="btn" id="regen">Regenerate week</button><span id="plantools"></span></div>
+      <div id="tabs" class="tabs" role="tablist"></div>
+      <div id="day"></div>
+    </div>
+  </section>
+
+  <section id="pricing" class="wrap">
+    <h2>Pricing</h2>
+    <div class="grid2">
+      <article class="card"><h3>Free</h3><p class="display big">$0</p><ul><li>Calorie and macro targets</li><li>1 plan generation and 3 swaps a week</li><li>Food, water and weight logging</li><li>30 days of history</li></ul></article>
+      <article class="card hot"><h3>Premium</h3><p class="display big">$6.99<small>/mo or $49.99/yr</small></p><ul><li>Unlimited plans and swaps</li><li>Grocery list and weekly check-in</li><li>Strava import and CSV export</li><li>7-day free trial</li></ul></article>
+    </div>
+  </section>
+
+  <section id="faq" class="wrap">
+    <h2>FAQ</h2>
+    <details><summary>How accurate are the calorie numbers?</summary><p>They are estimates from the Mifflin-St Jeor equation and an activity multiplier. Track your weight trend and adjust.</p></details>
+    <details><summary>Can the website count my steps automatically?</summary><p>No. Browsers cannot read step sensors. Enter steps from your phone or watch, use GPS tracking, or import from Strava.</p></details>
+    <details><summary>Is this medical advice?</summary><p>No. Noctivrex gives estimates only. Speak to a doctor or dietitian about medical conditions.</p></details>
+    <details><summary>Can I cancel anytime?</summary><p>Yes. Cancel from the billing page at any time.</p></details>
+  </section>
+</main>
+<footer class="wrap foot"><p>Estimates only. Not medical advice. Noctivrex is for adults 18 and over.</p></footer>
+<script src="meals.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
