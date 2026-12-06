@@ -22,6 +22,9 @@ Migration 0004 removes stored Strava connection tokens. Previously imported walk
 Migration 0005 replaces Stripe subscription columns with Razorpay identifiers, adds the transaction-safe weekly meal-plan save function, and seeds the starter meal catalog.
 If you previously configured Strava, also remove its old credentials from Supabase Edge Function Secrets and your local ignored `.env`.
 
+## Email confirmation
+Supabase Auth stores email credentials and securely hashes passwords; the app does not store passwords itself. Keep email confirmation enabled, and configure a custom SMTP provider in Supabase **Authentication → SMTP Settings** for signup emails to reach users. Supabase's built-in mailer is for development only: it only sends to addresses on the project's organization team and is limited to 2 emails per hour. Verify your sender/domain with the provider and check Supabase Auth logs and spam folders if delivery fails. Do not put SMTP credentials in `.env` or browser code.
+
 ## Razorpay subscriptions
 1. In Razorpay, create monthly and yearly subscription plans with the currency and prices you want to charge. Copy each plan ID.
 2. Add these secrets in Supabase **Project Settings → Edge Functions → Secrets**: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_MONTHLY_PLAN_ID`, `RAZORPAY_YEARLY_PLAN_ID`, and `RAZORPAY_WEBHOOK_SECRET`. Keep the key secret server-side; do not add it to `.env`, a `VITE_` variable, or browser code.
