@@ -1,27 +1,61 @@
 # Noctivrex
 
-Set it once. We do the math. A static website (no build step) with a calorie and macro calculator, a 7-day meal plan builder, and Razorpay memberships.
+Noctivrex is a static Vercel app with Supabase Authentication, profile-based calorie and macro estimates, weekly meal plans, guided workouts, and Razorpay Premium memberships. The app has no build step.
 
-## Plans
-- Free: targets, 7-day plan, allergy filters, 2 shuffles a week
-- Monthly: Rs 199 per month
-- Yearly: Rs 1,199 per year (recommended, saves Rs 1,189 versus 12 monthly payments)
+## Memberships
 
-## Files
-- index.html, styles.css, app.js, meals.js: the website
-- api/create-subscription.js: creates a Razorpay subscription for the chosen plan
-- api/verify-payment.js: verifies the payment signature and confirms the plan
-- api/_razorpay.js: shared helper
-- vercel.json, package.json, .env.example, .gitignore
+- **Free:** calorie and macro estimates, one saved meal plan each week, diet/allergy filters, and two workouts with estimated calories.
+- **Monthly Premium:** ₹199 per month.
+- **Yearly Premium:** ₹1,199 per year.
+- **Premium features:** refresh meal plans, three additional workouts, and CSV export.
 
-## Setup
-1. In the Razorpay Dashboard, create two subscription plans in INR: Monthly at Rs 199 (19900 paise, period monthly) and Yearly at Rs 1,199 (119900 paise, period yearly). Copy both plan IDs.
-2. In Vercel, import this folder as a project (Framework Preset: Other, no build command).
-3. Add the four environment variables from .env.example in Vercel, then redeploy.
-4. Test with Razorpay test keys first (rzp_test_...) and test plans, then switch to live keys.
-5. Local testing: install the Vercel CLI and run `vercel dev`. Opening index.html directly works for the calculator, but payments need the api folder.
+Premium access is read from the Supabase subscription record and is not unlocked from browser storage. The weekly Free meal-plan limit is enforced by the `save_app_plan_snapshot` database function.
 
-## Important notes
-- Premium status is stored in the visitor's browser (localStorage) after the payment signature is verified. That is fine for unlocking shuffles and CSV export, but a determined user can edit it. To enforce Premium properly, store the subscription in a database (for example Supabase) tied to a user account.
-- Add a Razorpay webhook (subscription.charged, subscription.cancelled, subscription.halted) to track renewals and cancellations server-side. Without it, browser access runs for the paid period (31 days or 366 days) from purchase and does not auto-extend on renewal until the visitor pays again.
-- Meal nutrition values are estimates. Users should always check labels for allergens.
+## Deploy to Vercel
+
+1. Import this repository into Vercel with the **Other** framework preset, no build command, and the repository root as the project root.
+2. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` from `.env.example` in Vercel's project environment variables, then deploy. The anon key is public by design; database access must remain protected by Row Level Security.
+3. Configure Supabase Auth:
+   - Set the production site URL and allowed redirect URLs under **Authentication → URL Configuration**.
+   - For immediate email/password sign-in, turn off **Confirm email** under **Authentication → Providers → Email**.
+   - Enable Google under **Authentication → Providers → Google**. Add the Google OAuth client ID and secret, and register the Supabase callback URL shown by Supabase in Google Cloud. Also allow the production site URL in Supabase's redirect URLs.
+4. Apply the pending database migrations, including `0006_expand_vegan_meal_catalog.sql` and `0007_static_app_flow.sql`, to the same Supabase project:
+   ```sh
+   supabase link --project-ref YOUR_PROJECT_REF
+   supabase db push
+   ```
+5. In Razorpay, create recurring INR plans: Monthly at ₹199 (19,900 paise) and Yearly at ₹1,199 (119,900 paise). Copy their plan IDs.
+6. Set Supabase Edge Function secrets (never expose the service-role key in Vercel's frontend variables or browser code), then deploy billing:
+   ```sh
+   supabase secrets set SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+   supabase secrets set SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+   supabase secrets set SUPABASE_SERVICE_ROLE_KEY=YOUR_SUPABASE_SERVICE_ROLE_KEY
+   supabase secrets set RAZORPAY_KEY_ID=YOUR_RAZORPAY_KEY_ID
+   supabase secrets set RAZORPAY_KEY_SECRET=YOUR_RAZORPAY_KEY_SECRET
+   supabase secrets set RAZORPAY_MONTHLY_PLAN_ID=YOUR_MONTHLY_PLAN_ID
+   supabase secrets set RAZORPAY_YEARLY_PLAN_ID=YOUR_YEARLY_PLAN_ID
+   supabase functions deploy billing
+   supabase functions deploy razorpay-webhook
+   ```
+7. In Razorpay, add a webhook pointing to `https://YOUR_PROJECT.supabase.co/functions/v1/razorpay-webhook`. Subscribe to the subscription lifecycle events, including `subscription.activated`, `subscription.charged`, `subscription.cancelled`, `subscription.halted`, and `subscription.updated`. Add the webhook secret in Supabase:
+   ```sh
+   supabase secrets set RAZORPAY_WEBHOOK_SECRET=YOUR_RAZORPAY_WEBHOOK_SECRET
+   ```
+   Redeploy `razorpay-webhook` after setting the secret.
+8. Test with Razorpay test keys and test plans before switching to live credentials.
+
+Passwords are managed by Supabase Auth, which stores password hashes; Noctivrex never stores plaintext passwords. The browser Supabase client is loaded from jsDelivr, while Razorpay subscription credentials and the Supabase service-role key remain server-side in Supabase Edge Functions.
+
+## Local development
+
+Install the Vercel CLI and run `vercel dev` from the repository root. Add the Vercel environment variables locally for the public Supabase configuration endpoint. The app still requires a deployed Supabase project for authentication, database migrations, and the billing function.
+
+## Repository map
+
+- `index.html`, `styles.css`, `app.js`, `meals.js`: static public site and signed-in app.
+- `api/config.js`: returns the public Supabase URL and anon key to the browser.
+- `supabase/migrations/`: database schema, meal catalog, user data policies, and weekly plan enforcement.
+- `supabase/functions/billing/`: authenticated Razorpay subscription create/status/verify/cancel actions.
+- `supabase/functions/razorpay-webhook/`: verified subscription lifecycle updates.
+
+Meal nutrition and workout calorie values are estimates, not medical advice. Users should check food labels for allergens and consult a clinician when appropriate.
