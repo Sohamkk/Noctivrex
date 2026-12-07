@@ -13,7 +13,7 @@ Premium access is read from the Supabase subscription record and is not unlocked
 
 ## Deploy to Vercel
 
-1. Import this repository into Vercel with the **Other** framework preset, no build command, and the repository root as the project root.
+1. Import the repository into Vercel with its root as the project root. `vercel.json` pins the **Other** framework preset, skips the build step, and serves the root static app; `.vercelignore` excludes the separate React/Vite build and unrelated artifacts.
 2. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` from `.env.example` in Vercel's project environment variables, then deploy. The anon key is public by design; database access must remain protected by Row Level Security.
 3. Configure Supabase Auth:
    - Set the production site URL and allowed redirect URLs under **Authentication → URL Configuration**.
