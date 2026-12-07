@@ -55,5 +55,8 @@ window.MEALS.push(
 ["Sprouts chaat","snack","vegan",[],"Indian",170,10,24,3],
 ["Banana and roasted seeds","snack","vegan",[],"Western",200,6,32,7],
 ["Fresh fruit bowl","snack","vegetarian",[],"Western",150,2,36,1],
-["Roasted makhana","snack","vegetarian",[],"Indian",160,5,26,4]
+["Roasted makhana","snack","vegetarian",[],"Indian",160,5,26,4],
+["Spinach ricotta breakfast toast","breakfast","vegetarian",["dairy","gluten"],"Mediterranean",430,22,50,16],
+["Vegetable pesto pasta","lunch","vegetarian",["dairy","gluten","tree_nuts"],"Mediterranean",610,24,82,18],
+["Chickpea paneer curry with rice","dinner","vegetarian",["dairy"],"Indian",630,28,86,19]
 );

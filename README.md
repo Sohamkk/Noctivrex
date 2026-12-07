@@ -19,7 +19,7 @@ Premium access is read from the Supabase subscription record and is not unlocked
    - Set the production site URL and allowed redirect URLs under **Authentication → URL Configuration**.
    - For immediate email/password sign-in, turn off **Confirm email** under **Authentication → Providers → Email**.
    - Enable Google under **Authentication → Providers → Google**. Add the Google OAuth client ID and secret, and register the Supabase callback URL shown by Supabase in Google Cloud. Also allow the production site URL in Supabase's redirect URLs.
-4. Apply the pending database migrations, including `0006_expand_vegan_meal_catalog.sql` and `0007_static_app_flow.sql`, to the same Supabase project:
+4. Apply the pending database migrations, including `0006_expand_vegan_meal_catalog.sql`, `0007_static_app_flow.sql`, and `0008_expand_vegetarian_meal_catalog.sql`, to the same Supabase project:
    ```sh
    supabase link --project-ref YOUR_PROJECT_REF
    supabase db push
