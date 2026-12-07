@@ -1,17 +1,165 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#07090B" />
-    <title>Noctivrex: Set it once. We do the math.</title>
-    <meta name="description" content="Noctivrex calculates your daily calories, builds your weekly meal plan, and tracks your steps and runs." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07090B">
+<title>Noctivrex: Set it once. We do the math.</title>
+<meta name="description" content="Noctivrex calculates your daily calories and macros and builds a 7-day meal plan for your diet. Premium from ₹199 a month.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#top">Skip to content</a>
+<header class="bar">
+  <a href="#top" class="brand" aria-label="Noctivrex home">
+    <svg viewBox="0 0 300 300" width="36" height="36" aria-hidden="true">
+      <circle cx="150" cy="150" r="140" fill="#0D1115"/>
+      <circle cx="150" cy="150" r="118" fill="none" stroke="#C6FF00" stroke-width="14" stroke-linecap="round" stroke-dasharray="618 124"/>
+      <path d="M96 204V96L204 204V96" fill="none" stroke="#F5F7FA" stroke-width="22"/>
+    </svg>
+    <span class="display wordmark">NOCTI<b>VREX</b></span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#how">How it works</a><a href="#start">Plan builder</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+    <span id="premiumBadge" class="badge" hidden>Premium</span>
+    <a class="btn" href="#start">Get my free plan</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div>
+      <h1>Set your goal once. We do the <em>math.</em></h1>
+      <p class="sub">Noctivrex turns your body details and goal into a daily calorie and macro target, then builds a 7-day meal plan that fits your diet and allergies.</p>
+      <p class="cta-row"><a class="btn" href="#start">Get my free plan</a><a class="ghost" href="#pricing">See Premium from ₹199</a></p>
+    </div>
+    <div class="phone" aria-label="Sample dashboard">
+      <svg viewBox="0 0 120 120" class="ring" aria-hidden="true"><circle cx="60" cy="60" r="50" class="track"/><circle id="heroRing" cx="60" cy="60" r="50" class="fill" pathLength="100" stroke-dasharray="0 100"/></svg>
+      <div class="ringnum"><span id="heroKcal" class="display num">2083</span><small>kcal left</small></div>
+      <div class="macros" aria-hidden="true"><i style="--c:#3B82F6;--w:80%"></i><i style="--c:#F59E0B;--w:60%"></i><i style="--c:#F43F5E;--w:45%"></i></div>
+    </div>
+  </section>
+
+  <section id="how" class="wrap">
+    <h2>How it works</h2>
+    <div class="grid3">
+      <article class="card"><h3>1. Tell us about you</h3><p>Age, height, weight, activity and goal. You enter them once.</p></article>
+      <article class="card"><h3>2. We do the math</h3><p>Your BMR, activity level and goal become a calorie and macro target.</p></article>
+      <article class="card"><h3>3. Eat and adapt</h3><p>A 7-day plan built around your diet, with allergens removed.</p></article>
+    </div>
+  </section>
+
+  <section id="start" class="wrap">
+    <h2>Get my free plan</h2>
+    <form id="form" class="card form" novalidate>
+      <label>Sex<select name="sex"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></label>
+      <label>Age<input name="age" inputmode="decimal" value="30"></label>
+      <label>Height (cm)<input name="height" inputmode="decimal" value="175"></label>
+      <label>Weight (kg)<input name="weight" inputmode="decimal" value="75"></label>
+      <label>Goal<select name="goal"><option value="lose">Lose weight</option><option value="maintain">Maintain</option><option value="gain">Build muscle</option></select></label>
+      <label>Pace (kg per week)<select name="pace"><option>0.25</option><option selected>0.5</option><option>0.75</option></select></label>
+      <label>Activity<select name="activity"><option value="sedentary">Sedentary: desk job, little exercise</option><option value="light">Light: 1-3 days a week</option><option value="moderate" selected>Moderate: 3-5 days</option><option value="active">Active: 6-7 days</option><option value="very_active">Very active: physical job plus training</option></select></label>
+      <label>Diet<select name="diet"><option value="non_veg">Non-vegetarian</option><option value="pescatarian">Pescatarian</option><option value="eggetarian">Eggetarian</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option></select></label>
+      <label>Meals per day<select name="mpd"><option>3</option><option>4</option><option>5</option></select></label>
+      <fieldset><legend>Allergies</legend>
+        <label class="chk"><input type="checkbox" name="al" value="gluten">Gluten</label>
+        <label class="chk"><input type="checkbox" name="al" value="dairy">Dairy</label>
+        <label class="chk"><input type="checkbox" name="al" value="eggs">Eggs</label>
+        <label class="chk"><input type="checkbox" name="al" value="peanuts">Peanuts</label>
+        <label class="chk"><input type="checkbox" name="al" value="soy">Soy</label>
+      </fieldset>
+      <label class="chk"><input type="checkbox" name="health"> I am pregnant, breastfeeding, or have a medical condition that affects my diet</label>
+      <label class="chk"><input type="checkbox" name="terms" required> I am 18 or over and accept the Terms and Health Disclaimer</label>
+      <p id="err" class="err" role="alert"></p>
+      <button class="btn" type="submit">Build my plan</button>
+    </form>
+
+    <div id="result" hidden>
+      <div class="card targets" id="targets"></div>
+      <p class="note">Estimates only. Not medical advice.</p>
+      <div class="row">
+        <button class="btn" id="regen" type="button">Shuffle week</button>
+        <button class="ghost" id="csv" type="button">Export CSV</button>
+        <span id="plantools" class="note"></span>
+      </div>
+      <p id="limitMsg" class="note" role="status"></p>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Days of the week"></div>
+      <div id="day"></div>
+    </div>
+  </section>
+
+  <section id="pricing" class="wrap">
+    <h2>Pricing</h2>
+    <p class="sub">Start free. Upgrade when you want unlimited plan shuffles and exports. Pay by UPI, card or netbanking. Cancel anytime.</p>
+    <div class="grid3 plans">
+      <article class="card plan">
+        <h3>Free</h3>
+        <p class="price"><span class="display big">₹0</span></p>
+        <ul>
+          <li>Daily calorie and macro targets</li>
+          <li>7-day meal plan for your diet</li>
+          <li>Allergy filters</li>
+          <li>2 plan shuffles a week</li>
+        </ul>
+        <a class="ghost full" href="#start">Start free</a>
+      </article>
+      <article class="card plan">
+        <h3>Monthly</h3>
+        <p class="price"><span class="display big">₹199</span><small>per month</small></p>
+        <ul>
+          <li>Everything in Free</li>
+          <li>Unlimited plan shuffles</li>
+          <li>CSV export of your plan</li>
+          <li>Cancel anytime</li>
+        </ul>
+        <button class="btn full js-buy" data-plan="monthly" type="button">Choose Monthly</button>
+      </article>
+      <article class="card plan hot">
+        <span class="flag">Recommended · Save 50%</span>
+        <h3>Yearly</h3>
+        <p class="price"><span class="display big">₹1,199</span><small>per year, about ₹100 a month</small></p>
+        <ul>
+          <li>Everything in Monthly</li>
+          <li>You pay ₹1,189 less than 12 monthly payments (₹2,388)</li>
+          <li>One payment, plan locked for the year</li>
+          <li>Cancel anytime</li>
+        </ul>
+        <button class="btn full js-buy" data-plan="yearly" type="button">Choose Yearly and save 50%</button>
+      </article>
+    </div>
+    <p class="note center">Secure checkout by Razorpay. We never see or store your card or UPI details.</p>
+  </section>
+
+  <section id="faq" class="wrap">
+    <h2>FAQ</h2>
+    <details><summary>How accurate are the calorie numbers?</summary><p>They are estimates from the Mifflin-St Jeor equation and an activity multiplier. Track your weight trend over two to three weeks and adjust.</p></details>
+    <details><summary>Which plan should I pick?</summary><p>Yearly. It costs ₹1,199 instead of ₹2,388 for twelve monthly payments, so you save half. Pick Monthly if you only want to try Premium for a short time.</p></details>
+    <details><summary>Can I cancel anytime?</summary><p>Yes. Cancel from the Razorpay subscription email or contact us, and you will not be charged again. Your plan stays active until the end of the paid period.</p></details>
+    <details><summary>Which payment methods work?</summary><p>UPI, debit and credit cards, netbanking and wallets, depending on what your bank supports for recurring payments.</p></details>
+    <details><summary>Is this medical advice?</summary><p>No. Noctivrex gives estimates only. Speak to a doctor or dietitian if you have a medical condition.</p></details>
+  </section>
+</main>
+
+<footer class="wrap foot"><p>Estimates only. Not medical advice. Noctivrex is for adults 18 and over.</p></footer>
+
+<dialog id="checkout" aria-labelledby="coTitle">
+  <form id="coForm" method="dialog" class="co">
+    <h3 id="coTitle">Checkout</h3>
+    <p id="coSummary" class="note"></p>
+    <label>Full name<input name="name" autocomplete="name" required></label>
+    <label>Email (your receipt and subscription updates go here)<input name="email" type="email" autocomplete="email" required></label>
+    <p id="coErr" class="err" role="alert"></p>
+    <div class="row">
+      <button class="btn" id="coPay" type="submit">Pay securely</button>
+      <button class="ghost" id="coCancel" type="button">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="meals.js"></script>
+<script src="app.js"></script>
+</body>
 </html>
