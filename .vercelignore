@@ -1,7 +1,4 @@
-/dist
 /demo
-/src
-/vite.config.ts
-/vitest.config.ts
+/api
 /*.crdownload
 /README (1).md

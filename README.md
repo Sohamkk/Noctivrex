@@ -1,6 +1,6 @@
 # Noctivrex
 
-Noctivrex is a static Vercel app with Supabase Authentication, profile-based calorie and macro estimates, weekly meal plans, guided workouts, and Razorpay Premium memberships. The app has no build step.
+Noctivrex is a React/Vite app with Supabase Authentication, profile-based calorie and macro estimates, weekly meal plans, guided workouts, and Razorpay Premium memberships.
 
 ## Memberships
 
@@ -13,8 +13,8 @@ Premium access is read from the Supabase subscription record and is not unlocked
 
 ## Deploy to Vercel
 
-1. Import the repository into Vercel with its root as the project root. `vercel.json` pins the **Other** framework preset, skips the build step, and serves the root static app; `.vercelignore` excludes the separate React/Vite build and unrelated artifacts.
-2. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` from `.env.example` in Vercel's project environment variables, then deploy. The anon key is public by design; database access must remain protected by Row Level Security.
+1. Import the repository into Vercel with its root as the project root. `vercel.json` selects Vite, builds with `npm run build`, serves `dist`, and rewrites client-side routes to the app entry point.
+2. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from `.env.example` as Vercel environment variables, then deploy. These values are included in the browser build; the anon key is public by design, so protect data with Row Level Security.
 3. Configure Supabase Auth:
    - Set the production site URL and allowed redirect URLs under **Authentication → URL Configuration**.
    - For immediate email/password sign-in, turn off **Confirm email** under **Authentication → Providers → Email**.
@@ -44,16 +44,16 @@ Premium access is read from the Supabase subscription record and is not unlocked
    Redeploy `razorpay-webhook` after setting the secret.
 8. Test with Razorpay test keys and test plans before switching to live credentials.
 
-Passwords are managed by Supabase Auth, which stores password hashes; Noctivrex never stores plaintext passwords. The browser Supabase client is loaded from jsDelivr, while Razorpay subscription credentials and the Supabase service-role key remain server-side in Supabase Edge Functions.
+Passwords are managed by Supabase Auth, which stores password hashes; Noctivrex never stores plaintext passwords. Vite bundles the browser Supabase client, while Razorpay subscription credentials and the Supabase service-role key remain server-side in Supabase Edge Functions.
 
 ## Local development
 
-Install the Vercel CLI and run `vercel dev` from the repository root. Add the Vercel environment variables locally for the public Supabase configuration endpoint. The app still requires a deployed Supabase project for authentication, database migrations, and the billing function.
+Use Node.js 22 or newer. Run `npm install`, copy `.env.example` to `.env.local`, set the Vite Supabase variables, and run `npm run dev`. Use `npm test` for the unit tests and `npm run build` to verify a production build. The app still requires a deployed Supabase project for authentication, database migrations, and billing.
 
 ## Repository map
 
-- `index.html`, `styles.css`, `app.js`, `meals.js`: static public site and signed-in app.
-- `api/config.js`: returns the public Supabase URL and anon key to the browser.
+- `src/`: React application, authentication, meal planning, workouts, and billing UI.
+- `index.html`, `vite.config.ts`, `package.json`: Vite entry point and build/test configuration.
 - `supabase/migrations/`: database schema, meal catalog, user data policies, and weekly plan enforcement.
 - `supabase/functions/billing/`: authenticated Razorpay subscription create/status/verify/cancel actions.
 - `supabase/functions/razorpay-webhook/`: verified subscription lifecycle updates.
